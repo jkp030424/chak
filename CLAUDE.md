@@ -54,17 +54,20 @@
 - Supabase: Auth, Postgres, Storage
 - 배포: Vercel. 저장소 GitHub `jkp030424/chak`
 - 로그인: **이메일+비밀번호**(채점자용 데모 계정 포함). 매직링크 코드는 남겨도 되지만 화면에서는 비밀번호 로그인을 기본으로 한다.
-- VTON: **Replicate에 호스팅된 공개 모델 IDM-VTON** (`cuuupid/idm-vton`). 1회 약 $0.024, 약 17초. 대체 경로는 FASHN API.
-- 배경 제거: Replicate의 배경 제거 모델을 서버에서 호출한다. 실패하면 원본으로 저장한다. `@imgly/background-removal`은 AGPL 라이선스라 쓰지 않는다.
-- 새 의존성은 추가하기 전에 이유를 말하고 확인받는다. Replicate는 공식 `replicate` npm 패키지 또는 fetch로 호출한다.
+- VTON: **Hugging Face Space `yisol/IDM-VTON`** (ZeroGPU)을 `@gradio/client`로 호출한다. 무료. 대체 경로는 Replicate(유료, 토큰이 있을 때만).
+  - Space 라이선스는 **CC BY-NC-SA 4.0**(비상업)이다. 수업 과제는 비상업 용도라 쓰지만, 상업적으로는 쓸 수 없다. 보고서에 한계로 적는다.
+  - **이 Space는 상의 전용이다.** `/tryon` 엔드포인트에 카테고리 입력이 없다(VITON-HD 학습).
+- 배경 제거: **Hugging Face Space `ZhengPeng7/BiRefNet_demo`** (MIT)의 `/URL` 엔드포인트를 서버에서 호출한다. 약 3초. 실패하면 원본으로 저장한다. `@imgly/background-removal`은 AGPL 라이선스라 쓰지 않는다.
+- 새 의존성은 추가하기 전에 이유를 말하고 확인받는다. 현재 추가된 것: `@supabase/supabase-js`, `@supabase/ssr`, `@gradio/client`.
+- Space의 입력·출력 모양은 추측하지 말고 `scripts/view-api.mjs`로 실제 확인한 뒤 쓴다.
 
 ## 데이터 모델
 
-모든 테이블에 `user_id`(auth.users 참조)와 RLS(`auth.uid() = user_id`)를 둔다. 마이그레이션은 `supabase/migrations/`에 SQL 파일로 남기고, 사용자가 대시보드 SQL Editor에서 실행할 수 있게 안내한다.
+모든 테이블에 `user_id`(auth.users 참조)와 RLS(`auth.uid() = user_id`)를 둔다. 마이그레이션은 `supabase/migrations/`에 SQL 파일로 남기고, 사용자가 대시보드 SQL Editor에서 번호 순서대로 실행할 수 있게 안내한다. 이미 실행한 파일은 고치지 않고 새 번호를 붙인다.
 
 - `body_photos`: id, user_id, image_path, consented_at, created_at (사용자당 1장)
 - `garments`: id, user_id, category (`top` | `bottom`), original_path, cutout_path(null 가능), created_at
-- `tryons`: id, user_id, body_photo_id (on delete cascade), top_garment_id, bottom_garment_id, temp_top_path, temp_bottom_path, result_path, model (`idm-vton` | `fashn`), status (`pending` | `done` | `failed`), step, prediction_id, error, duration_ms, created_at
+- `tryons`: id, user_id, body_photo_id (on delete cascade), top_garment_id, bottom_garment_id, temp_top_path, temp_bottom_path, result_path, provider (`hf-space` | `replicate`), model (호출한 Space나 모델 이름, 예: `yisol/IDM-VTON`), status (`pending` | `done` | `failed`), step, prediction_id, error, duration_ms, created_at
 - `outfits`: id, user_id, tryon_id (on delete cascade), rating (1~5), created_at
 
 Storage는 `photos`, `garments`, `temp`, `results` 버킷을 쓰고, 전부 **비공개**로 만든다. 경로는 `{user_id}/...`이고, 버킷 정책도 본인 폴더만 허용한다. 화면에는 signed URL로 보여준다. Replicate에 넘길 때도 짧은 만료의 signed URL을 쓴다.
@@ -76,24 +79,44 @@ Storage는 `photos`, `garments`, `temp`, `results` 버킷을 쓰고, 전부 **�
 export type GarmentCategory = 'top' | 'bottom';
 
 export interface TryOnInput {
-  personImageUrl: string;
+  personImageUrl: string;   // 짧은 만료의 signed URL
   garmentImageUrl: string;
   category: GarmentCategory;
 }
 
+export type TryOnOutcome =
+  | { status: 'done'; imageUrl: string; durationMs: number }
+  | { status: 'failed'; error: string; durationMs: number };
+
 export interface TryOnProvider {
-  name: 'idm-vton' | 'fashn';
-  start(input: TryOnInput): Promise<{ predictionId: string }>;
-  check(predictionId: string): Promise<{ status: 'pending' | 'done' | 'failed'; imageUrl?: string; error?: string }>;
+  name: 'hf-space' | 'replicate';   // tryons.provider
+  modelId(): string;                // tryons.model (예: yisol/IDM-VTON)
+  configured(): boolean;
+  supports(category: GarmentCategory): boolean;
+  run(input: TryOnInput): Promise<TryOnOutcome>;
 }
 ```
 
-- `VTON_PROVIDER` 환경변수로 제공자를 고른다. 기본값은 `idm-vton`이다.
-- IDM-VTON 카테고리는 상의 `upper_body`, 하의 `lower_body`로 매핑한다. 실제 입력 파라미터 이름은 Replicate 모델 API 페이지에서 확인한다.
-- **Vercel 함수 시간 제한을 피하려고** 서버 라우트는 prediction 시작만 하고 `tryons.prediction_id`를 저장한다. 클라이언트는 2~3초마다 상태 확인 라우트를 폴링한다. 상태 확인 라우트가 Replicate를 조회하고, 완료되면 결과 이미지를 `results` 버킷에 복사한 뒤 `done`으로 갱신한다.
-- 상의와 하의를 모두 골랐으면 **상의 → 하의 순서**로 두 번 실행한다. 두 번째 입력의 사람 이미지는 첫 결과다. 진행 표시에 "상의 입히는 중 (1/2)"처럼 단계를 보여준다.
+- `VTON_PROVIDER` 환경변수로 제공자를 고른다. 기본값은 `hf-space`다.
+- `yisol/IDM-VTON`의 `/tryon` 파라미터는 실제로 확인했다: `dict`(사람 사진, ImageEditor 형식 `{background, layers: [], composite}`), `garm_img`, `garment_des`, `is_checked`(자동 마스킹, true), `is_checked_crop`(false), `denoise_steps`(30), `seed`(42). 반환은 `[결과 이미지, 마스크 이미지]`.
+- **상의만 지원한다.** 하의는 이 Space로 입힐 수 없다. `supports()`가 false를 돌려주면 화면에서 하의 선택을 막고 이유를 보여준다.
+
+### 왜 start/check가 아니라 run인가
+
+Gradio Space는 Replicate처럼 작업 id로 나중에 다시 붙을 수 없다. 그래서 한 번의 호출 안에서 끝내고, 그 호출을 서버리스 함수의 백그라운드로 돌린다.
+
+1. `POST /api/tryon` — `tryons` 행을 `pending`으로 만들고 **즉시 응답**한다. 실제 생성은 Next.js `after()`로 응답 뒤에 돌린다.
+2. 백그라운드 작업이 끝나면 결과 이미지를 `results` 버킷에 올리고 행을 `done`으로, 실패하면 `failed`로 갱신한다. 걸린 시간은 `duration_ms`에 적는다(N2 측정).
+3. 클라이언트는 `GET /api/tryon/[id]`를 2~3초마다 폴링한다.
+
+이 구조를 쓰는 이유는 Vercel의 두 가지 제한이 다르기 때문이다.
+
+- 함수 실행 시간: Hobby 플랜 기본값이자 최대값 **300초**. 생성 라우트에 `export const maxDuration = 300`을 둔다.
+- 프록시 요청 타임아웃: 모든 플랜 **120초**. 즉 브라우저가 한 요청을 120초 넘게 붙잡고 있을 수 없다.
+
+따라서 생성을 동기로 기다리는 라우트는 대기열이 길면 120초에서 끊긴다. 시작과 상태 확인을 나누면 각 요청은 짧고, 느린 작업은 함수 안에서 최대 300초까지 이어진다.
+
 - 실패하거나 120초가 지나면 `failed`로 바꾸고, 고른 옷을 유지한 채 [다시 시도]를 보여준다.
-- 시작부터 완료까지 걸린 시간을 `duration_ms`에 저장한다. N2 측정에 쓴다.
 
 ## 개인정보·보안 규칙
 
@@ -117,8 +140,8 @@ export interface TryOnProvider {
 - [ ] P0 준비: Supabase 키 연결, 이메일+비밀번호 로그인, 데모 계정, 로컬 로그인 확인
 - [ ] P1 배포: Vercel 배포, 배포 주소에서 로그인 확인
 - [ ] P2 F1 내 사진 + F2 옷장 (마이그레이션, 버킷, RLS 포함)
-- [ ] P3 F3·F4 입어보기 (IDM-VTON, 폴링, 순차 2회, 실패 처리)
+- [ ] P3 F3·F4 입어보기 (IDM-VTON, 폴링, 상의만, 실패 처리)
 - [ ] P4 F5 저장한 조합(첫 화면, 별점) + F6 삭제
 - [ ] P5 테스트: F1~N3 수용 기준 확인, test-log 작성, 수정·재확인, README 실행 안내
 
-시간이 부족하면 이 순서로 줄인다: 배경 제거(원본 저장으로 대체) → 상의+하의 동시(한 벌만) → F4.
+시간이 부족하면 이 순서로 줄인다: 배경 제거(원본 저장으로 대체) → F4. 상의+하의 동시는 Space가 상의만 지원해서 이미 한 벌만으로 줄었다.
