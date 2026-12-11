@@ -63,10 +63,10 @@ export async function deleteBodyPhoto(): Promise<PhotoActionState> {
 
   if (!photo) return {};
 
-  // 이 사진으로 만든 결과 이미지도 같이 지운다 (F6).
+  // 이 사진으로 만든 결과 이미지와, 바로 입어보기로 올린 상품 이미지도 같이 지운다 (F6).
   const { data: tryons } = await supabase
     .from("tryons")
-    .select("result_path")
+    .select("result_path, temp_top_path, temp_bottom_path")
     .eq("body_photo_id", photo.id);
 
   const { error } = await supabase
@@ -83,6 +83,11 @@ export async function deleteBodyPhoto(): Promise<PhotoActionState> {
     supabase,
     BUCKETS.results,
     (tryons ?? []).map((t) => t.result_path),
+  );
+  await removeObjects(
+    supabase,
+    BUCKETS.temp,
+    (tryons ?? []).flatMap((t) => [t.temp_top_path, t.temp_bottom_path]),
   );
 
   revalidatePath("/photos");

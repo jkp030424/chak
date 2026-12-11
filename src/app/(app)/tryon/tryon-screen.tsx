@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { AiNotice } from "../ai-notice";
@@ -13,6 +14,7 @@ import {
 } from "@/lib/images";
 import { createClient } from "@/lib/supabase/client";
 
+import { saveOutfit } from "../outfits/actions";
 import { discardTempUploads } from "./actions";
 
 const POLL_INTERVAL_MS = 2500;
@@ -42,6 +44,7 @@ export function TryOnScreen({
   supported: Record<GarmentCategory, boolean>;
 }) {
   const supabase = createClient();
+  const router = useRouter();
 
   const [picked, setPicked] = useState<Record<GarmentCategory, Pick | null>>({
     top: null,
@@ -51,6 +54,9 @@ export function TryOnScreen({
   const [jobId, setJobId] = useState<string | null>(null);
   const [step, setStep] = useState<string | null>(null);
   const [resultUrl, setResultUrl] = useState<string | null>(null);
+  const [resultId, setResultId] = useState<string | null>(null);
+  const [rating, setRating] = useState(0);
+  const [saving, setSaving] = useState(false);
   const [durationMs, setDurationMs] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [uploading, setUploading] = useState<GarmentCategory | null>(null);
@@ -88,6 +94,8 @@ export function TryOnScreen({
       setStep(data.step ?? null);
 
       if (data.status === "done") {
+        setResultId(jobId);
+        setRating(0);
         setResultUrl(data.resultUrl ?? null);
         setDurationMs(data.durationMs ?? null);
         setPhase("done");
@@ -166,6 +174,8 @@ export function TryOnScreen({
   async function start() {
     setError(null);
     setResultUrl(null);
+    setResultId(null);
+    setRating(0);
     setDurationMs(null);
     setStep("준비 중");
     setPhase("running");
@@ -192,6 +202,23 @@ export function TryOnScreen({
 
     const { id } = await response.json();
     setJobId(id);
+  }
+
+  async function save() {
+    if (!resultId || rating < 1) return;
+
+    setError(null);
+    setSaving(true);
+    const result = await saveOutfit({ tryonId: resultId, rating });
+    setSaving(false);
+
+    if (result.error) {
+      setError(result.error);
+      return;
+    }
+
+    router.push("/outfits");
+    router.refresh();
   }
 
   if (!hasPhoto) {
@@ -252,6 +279,41 @@ export function TryOnScreen({
           예상 착용 모습이며 실제와 다를 수 있습니다.
           {durationMs ? ` (${(durationMs / 1000).toFixed(1)}초)` : null}
         </p>
+
+        <div className="space-y-2">
+          <p className="text-sm font-semibold">이 조합에 별점을 주세요</p>
+          <div className="flex justify-center gap-1">
+            {[1, 2, 3, 4, 5].map((value) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => setRating(value)}
+                aria-label={`별점 ${value}점`}
+                aria-pressed={rating === value}
+                className={`text-3xl leading-none ${
+                  value <= rating ? "text-amber-500" : "text-neutral-300"
+                }`}
+              >
+                ★
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {error ? (
+          <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+            {error}
+          </p>
+        ) : null}
+
+        <button
+          type="button"
+          onClick={save}
+          disabled={rating < 1 || saving}
+          className="w-full rounded-xl bg-neutral-900 py-3 text-sm font-semibold text-white disabled:bg-neutral-300"
+        >
+          {saving ? "저장 중…" : "저장"}
+        </button>
 
         <div className="flex gap-2">
           <button
