@@ -1,5 +1,6 @@
 import { Client, handle_file } from "@gradio/client";
 
+import { koreanVtonError } from "./errors";
 import type { GarmentCategory, TryOnInput, TryOnOutcome, TryOnProvider } from "./types";
 
 // franciszzj/Leffa — ZeroGPU Space, MIT 라이선스.
@@ -90,13 +91,9 @@ export const leffaProvider: TryOnProvider = {
 
       return { status: "done", imageUrl: url, durationMs: Date.now() - started };
     } catch (error) {
-      const message =
-        error instanceof Error && error.message
-          ? error.message
-          : "생성에 실패했습니다.";
       return {
         status: "failed",
-        error: message.slice(0, 300),
+        error: koreanVtonError(error),
         durationMs: Date.now() - started,
       };
     }

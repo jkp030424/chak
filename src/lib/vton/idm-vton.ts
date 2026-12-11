@@ -1,5 +1,6 @@
 import { Client, handle_file } from "@gradio/client";
 
+import { koreanVtonError } from "./errors";
 import type { GarmentCategory, TryOnInput, TryOnOutcome, TryOnProvider } from "./types";
 
 // 대체 경로: yisol/IDM-VTON (ZeroGPU). 상의만 되고 라이선스가 CC BY-NC-SA 4.0이라 기본값이 아니다.
@@ -93,13 +94,9 @@ export const idmVtonProvider: TryOnProvider = {
 
       return { status: "done", imageUrl: url, durationMs: Date.now() - started };
     } catch (error) {
-      const message =
-        error instanceof Error && error.message
-          ? error.message
-          : "생성에 실패했습니다.";
       return {
         status: "failed",
-        error: message.slice(0, 300),
+        error: koreanVtonError(error),
         durationMs: Date.now() - started,
       };
     }

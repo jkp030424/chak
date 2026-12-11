@@ -43,3 +43,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# 로컬 수용 기준 확인용 이미지 (커밋하지 않는다)
+/public/__test/
