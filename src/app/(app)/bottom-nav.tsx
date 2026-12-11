@@ -4,10 +4,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const TABS = [
-  { href: "/photos", label: "내 사진" },
-  { href: "/closet", label: "옷장" },
+  { href: "/outfits", label: "저장한 조합" },
   { href: "/tryon", label: "입어보기" },
-  { href: "/outfits", label: "조합" },
+  { href: "/closet", label: "옷장" },
+  { href: "/photos", label: "내 사진" },
 ] as const;
 
 export function BottomNav() {
@@ -23,7 +23,7 @@ export function BottomNav() {
               <Link
                 href={tab.href}
                 aria-current={isActive ? "page" : undefined}
-                className={`block py-4 text-center text-xs ${
+                className={`block py-4 text-center text-[11px] ${
                   isActive ? "font-semibold text-neutral-900" : "text-neutral-400"
                 }`}
               >

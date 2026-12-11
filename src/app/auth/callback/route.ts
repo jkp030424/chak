@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
         process.env.NODE_ENV === "development" || !forwardedHost
           ? origin
           : `https://${forwardedHost}`;
-      return NextResponse.redirect(`${base}/photos`);
+      return NextResponse.redirect(`${base}/outfits`);
     }
   }
 

@@ -43,7 +43,7 @@ export async function proxy(request: NextRequest) {
 
   if (user && pathname === "/login") {
     const homeUrl = request.nextUrl.clone();
-    homeUrl.pathname = "/photos";
+    homeUrl.pathname = "/outfits";
     homeUrl.search = "";
     return NextResponse.redirect(homeUrl);
   }
