@@ -1,10 +1,13 @@
-import { hfSpaceProvider } from "./hf-space";
+import { idmVtonProvider } from "./idm-vton";
+import { leffaProvider } from "./leffa";
 import type { TryOnProvider } from "./types";
 
 export type * from "./types";
 
-/** 기본은 무료인 HF Space. VTON_PROVIDER로 바꿔 끼운다. */
+/**
+ * 기본은 Leffa (MIT, 상의·하의 모두 지원).
+ * ZeroGPU Space가 내려가면 VTON_SPACE=idm-vton으로 돌릴 수 있다 (상의만).
+ */
 export function tryOnProvider(): TryOnProvider {
-  // 대체 경로(Replicate IDM-VTON)는 토큰이 생기면 여기에 추가한다.
-  return hfSpaceProvider;
+  return process.env.VTON_SPACE === "idm-vton" ? idmVtonProvider : leffaProvider;
 }

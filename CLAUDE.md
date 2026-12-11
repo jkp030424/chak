@@ -54,9 +54,9 @@
 - Supabase: Auth, Postgres, Storage
 - 배포: Vercel. 저장소 GitHub `jkp030424/chak`
 - 로그인: **이메일+비밀번호**(채점자용 데모 계정 포함). 매직링크 코드는 남겨도 되지만 화면에서는 비밀번호 로그인을 기본으로 한다.
-- VTON: **Hugging Face Space `yisol/IDM-VTON`** (ZeroGPU)을 `@gradio/client`로 호출한다. 무료. 대체 경로는 Replicate(유료, 토큰이 있을 때만).
-  - Space 라이선스는 **CC BY-NC-SA 4.0**(비상업)이다. 수업 과제는 비상업 용도라 쓰지만, 상업적으로는 쓸 수 없다. 보고서에 한계로 적는다.
-  - **이 Space는 상의 전용이다.** `/tryon` 엔드포인트에 카테고리 입력이 없다(VITON-HD 학습).
+- VTON: **Hugging Face Space `franciszzj/Leffa`** (ZeroGPU, **MIT**)를 `@gradio/client`로 호출한다. 무료.
+  - `/leffa_predict_vt`가 `vt_garment_type`으로 `upper_body` / `lower_body` / `dresses`를 받는다. **상의와 하의 모두 된다.**
+  - 대체 경로 둘: `VTON_SPACE=idm-vton` (yisol/IDM-VTON, 상의만, CC BY-NC-SA 4.0), Replicate(유료, 토큰이 있을 때만).
 - 배경 제거: **Hugging Face Space `ZhengPeng7/BiRefNet_demo`** (MIT)의 `/URL` 엔드포인트를 서버에서 호출한다. 약 3초. 실패하면 원본으로 저장한다. `@imgly/background-removal`은 AGPL 라이선스라 쓰지 않는다.
 - 새 의존성은 추가하기 전에 이유를 말하고 확인받는다. 현재 추가된 것: `@supabase/supabase-js`, `@supabase/ssr`, `@gradio/client`.
 - Space의 입력·출력 모양은 추측하지 말고 `scripts/view-api.mjs`로 실제 확인한 뒤 쓴다.
@@ -98,8 +98,11 @@ export interface TryOnProvider {
 ```
 
 - `VTON_PROVIDER` 환경변수로 제공자를 고른다. 기본값은 `hf-space`다.
-- `yisol/IDM-VTON`의 `/tryon` 파라미터는 실제로 확인했다: `dict`(사람 사진, ImageEditor 형식 `{background, layers: [], composite}`), `garm_img`, `garment_des`, `is_checked`(자동 마스킹, true), `is_checked_crop`(false), `denoise_steps`(30), `seed`(42). 반환은 `[결과 이미지, 마스크 이미지]`.
-- **상의만 지원한다.** 하의는 이 Space로 입힐 수 없다. `supports()`가 false를 돌려주면 화면에서 하의 선택을 막고 이유를 보여준다.
+- `franciszzj/Leffa`의 `/leffa_predict_vt` 파라미터는 실제로 호출해 확인했다: `src_image_path`(사람), `ref_image_path`(옷), `ref_acceleration`(false), `step`(30), `scale`(2.5), `seed`(42), `vt_model_type`(상의 `viton_hd` / 하의 `dress_code`), `vt_garment_type`(`upper_body` / `lower_body`), `vt_repaint`(false). 반환은 `[결과 이미지, 마스크, DensePose]`.
+  - 스키마에는 불리언 인자가 `Literal['True','False']`로 나오지만 **실제로는 불리언**을 넣어야 한다. 문자열을 주면 거절된다.
+  - 실측: 상의 13.9초, 하의 10.9초. N2 기준(60초) 안이다.
+- 상의와 하의를 모두 골랐으면 **상의 → 하의 순서**로 두 번 실행한다. 두 번째 입력의 사람 이미지는 첫 결과다. 진행 표시에 "상의 입히는 중 (1/2)"처럼 단계를 보여준다.
+- `supports()`가 false를 돌려주는 제공자(IDM-VTON)로 바꿔 끼운 경우에는 화면에서 하의 선택을 막고 이유를 보여준다.
 
 ### 왜 start/check가 아니라 run인가
 
@@ -140,8 +143,8 @@ Gradio Space는 Replicate처럼 작업 id로 나중에 다시 붙을 수 없다.
 - [ ] P0 준비: Supabase 키 연결, 이메일+비밀번호 로그인, 데모 계정, 로컬 로그인 확인
 - [ ] P1 배포: Vercel 배포, 배포 주소에서 로그인 확인
 - [ ] P2 F1 내 사진 + F2 옷장 (마이그레이션, 버킷, RLS 포함)
-- [ ] P3 F3·F4 입어보기 (IDM-VTON, 폴링, 상의만, 실패 처리)
+- [ ] P3 F3·F4 입어보기 (Leffa, 폴링, 상의+하의 순차, 실패 처리)
 - [ ] P4 F5 저장한 조합(첫 화면, 별점) + F6 삭제
 - [ ] P5 테스트: F1~N3 수용 기준 확인, test-log 작성, 수정·재확인, README 실행 안내
 
-시간이 부족하면 이 순서로 줄인다: 배경 제거(원본 저장으로 대체) → F4. 상의+하의 동시는 Space가 상의만 지원해서 이미 한 벌만으로 줄었다.
+시간이 부족하면 이 순서로 줄인다: 배경 제거(원본 저장으로 대체) → 상의+하의 동시(한 벌만) → F4.

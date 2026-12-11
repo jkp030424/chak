@@ -2,7 +2,7 @@ import { Client, handle_file } from "@gradio/client";
 
 import type { GarmentCategory, TryOnInput, TryOnOutcome, TryOnProvider } from "./types";
 
-// yisol/IDM-VTON — ZeroGPU Space.
+// 대체 경로: yisol/IDM-VTON (ZeroGPU). 상의만 되고 라이선스가 CC BY-NC-SA 4.0이라 기본값이 아니다.
 // scripts/view-api.mjs로 확인한 /tryon 파라미터를 그대로 쓴다.
 // 카테고리 입력이 없다. VITON-HD로 학습된 상의 전용 모델이다.
 const DEFAULT_SPACE = "yisol/IDM-VTON";
@@ -24,7 +24,7 @@ function fileUrl(value: unknown): string | null {
   return null;
 }
 
-export const hfSpaceProvider: TryOnProvider = {
+export const idmVtonProvider: TryOnProvider = {
   name: "hf-space",
 
   modelId() {
