@@ -181,8 +181,6 @@ export function PhotoManager({
             </span>
           </label>
 
-          <AiNotice />
-
           <button
             type="button"
             onClick={handleSave}
@@ -206,6 +204,9 @@ export function PhotoManager({
           ) : null}
         </div>
       )}
+
+      {/* 사진이 등록된 뒤에도 계속 보여야 한다 (설계서 개인정보 항목) */}
+      <AiNotice />
 
       <input
         ref={inputRef}

@@ -463,6 +463,12 @@ export function TryOnScreen({
 
       <AiNotice />
 
+      {!canStart ? (
+        <p className="text-center text-xs text-neutral-500">
+          상의나 하의를 1벌 이상 골라 주세요.
+        </p>
+      ) : null}
+
       <button
         type="button"
         onClick={start}
