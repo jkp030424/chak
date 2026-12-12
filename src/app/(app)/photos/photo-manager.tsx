@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 
 import {
@@ -33,6 +34,7 @@ export function PhotoManager({
   const [busy, setBusy] = useState(false);
   const [pending, startTransition] = useTransition();
   const inputRef = useRef<HTMLInputElement>(null);
+  const router = useRouter();
 
   const hasPhoto = Boolean(photoUrl);
   const working = busy || pending;
@@ -92,6 +94,9 @@ export function PhotoManager({
     setFile(null);
     setLocalPreview(null);
     if (inputRef.current) inputRef.current.value = "";
+    // 서버 액션의 revalidatePath만으로는 이 화면이 다시 그려지지 않는다.
+    // 저장 직후 등록된 사진으로 바뀌어 보이도록 명시적으로 새로 읽는다.
+    startTransition(() => router.refresh());
   }
 
   function handleDelete() {
