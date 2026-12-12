@@ -7,9 +7,8 @@
 - **데모 계정**: `demo@example.com` (비밀번호는 보고서에 기재)
 - **저장소**: https://github.com/jkp030424/chak
 
-> ⚠️ 배포본에서 입어보기를 쓰려면 Vercel에 `HF_TOKEN` 환경변수가 필요합니다.
-> 아직 넣지 않았다면 "생성 서비스가 설정되지 않았습니다"가 나옵니다.
-> 자세한 순서는 [docs/HANDOFF.md](docs/HANDOFF.md)를 보세요.
+> 배포본에서 로그인 → 내 사진 등록 → 상의+하의 입어보기(35.6초) → 별점 저장 → 삭제까지
+> 확인했습니다. 결과는 [docs/HANDOFF.md](docs/HANDOFF.md) 3번을 보세요.
 
 ## 기능
 
