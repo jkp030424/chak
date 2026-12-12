@@ -1,38 +1,125 @@
-# 착: 입어보고 고르는 내 옷장
+# 착 — 입어보고 고르는 내 옷장
 
 내 정면 사진에 옷 이미지를 입혀 보고, 마음에 드는 조합을 별점과 함께 저장하는 모바일 웹앱.
 인하대 인공지능창의설계(AIE1004) 개인 프로젝트.
 
-제품 범위와 설계 기준은 [CLAUDE.md](./CLAUDE.md)에 있다.
+- **배포 주소**: https://chak-alpha.vercel.app
+- **데모 계정**: `demo@example.com` (비밀번호는 보고서에 기재)
+- **저장소**: https://github.com/jkp030424/chak
 
-## 접속 주소
+> ⚠️ 배포본이 최신이 아닐 수 있습니다. Vercel이 P2 커밋부터 배포를 `Deployment was blocked`로
+> 거절한 상태입니다. 자세한 내용과 해결 순서는 [docs/HANDOFF.md](docs/HANDOFF.md)를 보세요.
 
-- 배포: https://chak-alpha.vercel.app
-- 데모 계정: `demo@example.com` (비밀번호는 보고서에 적는다)
+## 기능
+
+| ID | 기능 | 내용 |
+| --- | --- | --- |
+| F1 | 내 사진 등록 | 동의 체크 후 정면 전신 사진 1장 등록. 교체·삭제 |
+| F2 | 옷 등록 | 옷 사진을 올리고 상의/하의를 고르면 배경을 지워 옷장에 넣는다. 배경 제거가 실패하면 원본으로 저장 |
+| F3 | 입어보기 | 상의·하의 중 1벌 이상을 고르면 내 사진에 입힌 결과 이미지 1장을 만든다. 둘 다 고르면 상의 → 하의 순서로 두 번 돌린다 |
+| F4 | 쇼핑몰 옷 바로 입어보기 | 옷장에 넣지 않고 상품 이미지를 바로 올려 입어본다 |
+| F5 | 선호 조합 저장 | 결과에 별점(1~5)을 주고 저장. 목록은 별점 높은 순이고 앱의 첫 화면이다 |
+| F6 | 삭제 | 내 사진·옷·저장한 조합을 지우면 목록과 저장소에서 사라진다. 내 사진을 지우면 그 사진으로 만든 결과도 함께 사라진다 |
+
+화면은 모바일 세로(390px) 기준이고, 하단 탭은 **저장한 조합 / 입어보기 / 옷장 / 내 사진**이다.
+화면 캡처는 [docs/screenshots/](docs/screenshots/)에 있다.
 
 ## 기술 스택
 
-- Next.js 16 (App Router) + TypeScript + Tailwind CSS v4
-- Supabase (인증, Postgres, Storage)
-- Vercel 배포
+- Next.js 16 (App Router) + TypeScript + Tailwind CSS v4. 미들웨어는 `src/proxy.ts`
+- Supabase: Auth(이메일+비밀번호), Postgres(RLS), Storage(비공개 버킷 4개)
+- 배포: Vercel
+
+앱 코드는 **service role 키를 쓰지 않는다.** 모든 접근이 로그인 사용자의 세션과 RLS를 통과한다.
+
+## 외부 모델·라이브러리와 라이선스
+
+| 용도 | 쓰는 것 | 라이선스 | 비고 |
+| --- | --- | --- | --- |
+| 가상 착용(VTON) | Hugging Face Space `franciszzj/Leffa` | **MIT** | 기본값. 상의(`upper_body`)·하의(`lower_body`) 모두 지원 |
+| 배경 제거 | Hugging Face Space `ZhengPeng7/BiRefNet_demo` | **MIT** | 실패하면 원본으로 저장 |
+| VTON 대체 경로 | `yisol/IDM-VTON` | CC BY-NC-SA 4.0 (비상업) | **기본 미사용.** `VTON_SPACE=idm-vton`일 때만. 상의 전용 |
+| VTON/배경 제거 대체 경로 | Replicate | 유료 | **기본 미사용.** 토큰이 있을 때만 |
+| Space 호출 | `@gradio/client` | Apache-2.0 | |
+| DB·인증·저장소 | `@supabase/supabase-js`, `@supabase/ssr` | MIT | |
+
+배경 제거에 `@imgly/background-removal`은 쓰지 않는다 (AGPL).
+
+기본 경로(Leffa + BiRefNet)는 둘 다 MIT라 비상업 제약이 없다. `VTON_SPACE=idm-vton`으로 바꿔 끼우면
+CC BY-NC-SA 4.0의 비상업 제약이 생긴다.
 
 ## 로컬 실행
 
 ```bash
+git clone https://github.com/jkp030424/chak.git
+cd chak
 npm install
-cp .env.example .env.local   # 값은 Supabase 대시보드에서 복사
-npm run dev
+cp .env.example .env.local   # 값을 채운다 (아래 표)
+npm run dev                  # http://localhost:3000
 ```
 
-http://localhost:3000 에서 확인한다.
+빌드와 검사:
 
-처음 한 번은 DB를 만들어야 한다. Supabase 대시보드 > SQL Editor에서
-[supabase/migrations/0001_init.sql](./supabase/migrations/0001_init.sql)을 붙여넣고 실행하면
-테이블, RLS, Storage 버킷과 정책이 한 번에 만들어진다.
+```bash
+npm run build && npm run lint
+```
 
-필요한 환경변수는 [.env.example](./.env.example)에 이름만 적어 두었다. 실제 값은 `.env.local`에 넣고 커밋하지 않는다.
+## 환경변수
 
-## 기록
+`.env.example`에 이름만 들어 있다. 값은 커밋하지 않는다.
 
-- [docs/ai-log.md](./docs/ai-log.md) — AI 활용 기록
-- [docs/test-log.md](./docs/test-log.md) — 테스트와 개선 기록
+| 이름 | 필수 | 어디서 | 설명 |
+| --- | --- | --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | O | Supabase > Project Settings > API | 프로젝트 URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | O | 같은 화면 | publishable(anon) 키 |
+| `SUPABASE_SERVICE_ROLE_KEY` | - | 같은 화면 | 앱은 쓰지 않는다. 관리용 스크립트에만. **`NEXT_PUBLIC_` 금지** |
+| `HF_TOKEN` | O | huggingface.co > Settings > Access Tokens | Space 호출용. 서버 전용 |
+| `VTON_PROVIDER` | - | - | `hf-space`(기본) \| `replicate` |
+| `BG_PROVIDER` | - | - | `hf-space`(기본) \| `replicate` |
+| `VTON_SPACE` | - | - | 비우면 Leffa. `idm-vton`이면 IDM-VTON(상의만) |
+| `HF_VTON_SPACE`, `HF_BG_SPACE` | - | - | Space 이름을 바꿔 끼울 때만 |
+| `REPLICATE_API_TOKEN` 외 | - | replicate.com | 대체 경로. 없으면 쓰지 않는다 |
+
+## 마이그레이션
+
+Supabase 대시보드 > SQL Editor에서 **번호 순서대로** 실행한다.
+
+1. `supabase/migrations/0001_init.sql` — 테이블 4개(`body_photos`, `garments`, `tryons`, `outfits`),
+   RLS 정책(`auth.uid() = user_id`), 비공개 버킷 4개(`photos`, `garments`, `temp`, `results`),
+   Storage 정책(본인 폴더 `{user_id}/...`만 허용)
+2. `supabase/migrations/0002_tryons_provider.sql` — `tryons.provider` 칸 추가와 체크 제약 교체
+
+이미 실행한 파일은 고치지 않는다. 바뀔 것이 있으면 새 번호를 붙인다.
+
+대시보드에서 추가로 할 설정:
+
+- Authentication > Providers > Email: **Confirm email 끄기** (데모 계정이 바로 로그인되게)
+- Authentication > URL Configuration: Site URL과 Redirect URL을 배포 주소로
+
+## 테스트용 입력 예시
+
+- **내 사진**: 정면을 보고 선 **전신** 사진 1장. 단색 배경, 몸에 붙는 옷. 얼굴이 잘리지 않게.
+  가로보다 세로가 긴 사진이 잘 나온다.
+- **옷 사진**: 옷만 펼쳐 찍거나 쇼핑몰 상품컷처럼 **배경이 단순한** 사진.
+  상의는 상의만, 하의는 하의만 나오게. 사람이 입고 있는 사진도 되지만 옷만 있는 쪽이 낫다.
+- JPG·PNG·WEBP, 10MB 이하.
+- 개발 중 확인에는 VITON-HD 공개 샘플
+  (`huggingface.co/spaces/yisol/IDM-VTON` 저장소의 `example/human`, `example/cloth`)을 썼다.
+
+## 알아 둘 점
+
+- **Hugging Face ZeroGPU 무료 할당량**이 하루 단위로 정해져 있다. 입어보기(Leffa)와 배경
+  제거(BiRefNet)가 같은 할당량을 나눠 쓴다. 다 쓰면 화면에
+  "무료 GPU 사용량을 모두 썼습니다"가 나오고 [다시 시도]를 누를 수 있다.
+- 생성은 `POST /api/tryon`이 행을 만들고 바로 응답한 뒤 `after()`로 백그라운드에서 돈다.
+  클라이언트는 `GET /api/tryon/[id]`를 2.5초마다 폴링한다. 120초를 넘기면 실패로 바꾼다.
+- 결과는 **예상 착용 모습**이며 실제와 다를 수 있다. 화면에도 그렇게 적어 두었다.
+
+## 문서
+
+- [docs/test-log.md](docs/test-log.md) — 수용 기준별 테스트 기록
+- [docs/design-changes.md](docs/design-changes.md) — 설계서와 다르게 구현한 점
+- [docs/ai-log.md](docs/ai-log.md) — AI 결과를 수용·수정·폐기한 기록
+- [docs/report-materials.md](docs/report-materials.md) — 최종보고서 재료
+- [docs/demo-script.md](docs/demo-script.md) — 시연 영상 대본
+- [docs/HANDOFF.md](docs/HANDOFF.md) — 남은 일과 제출 전 체크리스트
