@@ -9,6 +9,7 @@ import {
   extensionFor,
   imageRejectionReason,
 } from "@/lib/images";
+import { fitPersonPhoto } from "@/lib/fit-photo";
 import { createClient } from "@/lib/supabase/client";
 
 import { AiNotice } from "../ai-notice";
@@ -62,11 +63,15 @@ export function PhotoManager({
   }
 
   async function upload(selected: File) {
+    // 생성에 쓰는 비율(3:4)로 맞춰서 올린다. 긴 세로 사진을 그대로 보내면
+    // 생성 Space가 사람을 잡지 못해 실패한다. (docs/quality/README.md)
+    const fitted = await fitPersonPhoto(selected).catch(() => selected);
+
     const supabase = createClient();
-    const path = `${userId}/front-${crypto.randomUUID()}.${extensionFor(selected)}`;
+    const path = `${userId}/front-${crypto.randomUUID()}.${extensionFor(fitted)}`;
     const { error: uploadError } = await supabase.storage
       .from("photos")
-      .upload(path, selected, { contentType: selected.type });
+      .upload(path, fitted, { contentType: fitted.type });
 
     if (uploadError) return null;
     return path;
