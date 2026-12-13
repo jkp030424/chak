@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 
 import { authenticate, type AuthState } from "./actions";
 
@@ -16,6 +16,7 @@ const HEADING: Record<Mode, { title: string; description?: string }> = {
 
 export function LoginForm({ initialError }: { initialError?: string }) {
   const [mode, setMode] = useState<Mode>("signin");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [passwordAgain, setPasswordAgain] = useState("");
   // 모드를 바꾸면 직전 모드에서 나온 서버 메시지를 더 보여주지 않는다.
@@ -32,6 +33,18 @@ export function LoginForm({ initialError }: { initialError?: string }) {
     isSignUp && passwordAgain.length > 0 && password !== passwordAgain;
   const signUpIncomplete =
     isSignUp && (password.length === 0 || password !== passwordAgain);
+
+  // 서버 액션이 끝나면 React가 폼을 되돌린다. 이메일은 다시 치지 않게 상태로
+  // 들고 있고, 비밀번호 칸만 비운다. (성공하면 리다이렉트되므로 실패했을 때만 돈다.)
+  const firstResult = useRef(true);
+  useEffect(() => {
+    if (firstResult.current) {
+      firstResult.current = false;
+      return;
+    }
+    setPassword("");
+    setPasswordAgain("");
+  }, [state]);
 
   function switchMode() {
     setMode(isSignUp ? "signin" : "signup");
@@ -66,6 +79,8 @@ export function LoginForm({ initialError }: { initialError?: string }) {
           name="email"
           type="email"
           required
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
           autoComplete="email"
           placeholder="you@example.com"
           className="w-full rounded-xl border border-neutral-300 bg-white px-4 py-3 text-base outline-none focus:border-neutral-900"
