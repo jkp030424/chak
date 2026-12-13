@@ -7,6 +7,7 @@ import { useState } from "react";
 
 import type { OutfitCard } from "@/lib/outfits";
 
+import { ConfirmDelete } from "../../confirm-delete";
 import { deleteOutfit } from "../actions";
 import { Stars } from "../stars";
 
@@ -85,14 +86,12 @@ export function OutfitDetail({ outfit }: { outfit: OutfitCard }) {
         </p>
       ) : null}
 
-      <button
-        type="button"
-        onClick={remove}
-        disabled={busy}
-        className="w-full rounded-xl border border-red-300 py-3 text-sm font-medium text-red-600 disabled:opacity-50"
-      >
-        {busy ? "삭제 중…" : "이 조합 삭제"}
-      </button>
+      <ConfirmDelete
+        label="이 조합 삭제"
+        question="저장한 이 조합을 지울까요? 결과 이미지도 함께 지워지고 되돌릴 수 없습니다."
+        busy={busy}
+        onConfirm={remove}
+      />
     </section>
   );
 }

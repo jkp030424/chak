@@ -158,6 +158,16 @@ export function GarmentForm({
     setPhase("choose");
   }
 
+  /** 어느 단계에서든 나갈 수 있어야 한다. 올려 둔 파일은 남기지 않는다. */
+  function handleCancel() {
+    const stale = [originalPath, cutout?.path].filter(
+      (path): path is string => Boolean(path),
+    );
+    if (stale.length > 0) void discardGarmentUploads(stale);
+    rememberCategory(null);
+    router.push("/closet");
+  }
+
   async function handleSave(useCutout: boolean) {
     if (!originalPath) return;
     setError(null);
@@ -302,6 +312,13 @@ export function GarmentForm({
           >
             다른 사진 고르기
           </button>
+          <button
+            type="button"
+            onClick={handleCancel}
+            className="w-full py-1 text-sm text-neutral-500 underline"
+          >
+            취소하고 옷장으로
+          </button>
         </div>
       ) : (
         <div className="space-y-2">
@@ -324,6 +341,14 @@ export function GarmentForm({
               다른 사진 고르기
             </button>
           ) : null}
+          <button
+            type="button"
+            onClick={handleCancel}
+            disabled={busy}
+            className="w-full py-1 text-sm text-neutral-500 underline disabled:opacity-50"
+          >
+            취소하고 옷장으로
+          </button>
         </div>
       )}
 

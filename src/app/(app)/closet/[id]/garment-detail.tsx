@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 
 import { CATEGORIES, CATEGORY_LABELS, type GarmentCategory } from "@/lib/garments";
 
+import { ConfirmDelete } from "../../confirm-delete";
 import { deleteGarment, updateGarmentCategory } from "../actions";
 
 export function GarmentDetail({
@@ -101,14 +102,13 @@ export function GarmentDetail({
         </p>
       ) : null}
 
-      <button
-        type="button"
-        onClick={handleDelete}
-        disabled={pending}
-        className="w-full rounded-xl border border-red-300 py-3 text-sm font-medium text-red-600 disabled:opacity-50"
-      >
-        {pending ? "처리 중..." : "이 옷 삭제"}
-      </button>
+      <ConfirmDelete
+        label="이 옷 삭제"
+        question="이 옷을 옷장에서 지울까요? 되돌릴 수 없습니다."
+        busy={pending}
+        busyLabel="처리 중..."
+        onConfirm={handleDelete}
+      />
     </section>
   );
 }

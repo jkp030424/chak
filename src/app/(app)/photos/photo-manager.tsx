@@ -12,6 +12,7 @@ import {
 import { createClient } from "@/lib/supabase/client";
 
 import { AiNotice } from "../ai-notice";
+import { ConfirmDelete } from "../confirm-delete";
 import { deleteBodyPhoto, saveBodyPhoto } from "./actions";
 
 const GUIDE = [
@@ -128,24 +129,21 @@ export function PhotoManager({
               unoptimized
             />
           </div>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => inputRef.current?.click()}
-              disabled={working}
-              className="flex-1 rounded-xl border border-neutral-300 py-3 text-sm font-medium disabled:opacity-50"
-            >
-              사진 교체
-            </button>
-            <button
-              type="button"
-              onClick={handleDelete}
-              disabled={working}
-              className="flex-1 rounded-xl border border-red-300 py-3 text-sm font-medium text-red-600 disabled:opacity-50"
-            >
-              {working ? "처리 중..." : "삭제"}
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => inputRef.current?.click()}
+            disabled={working}
+            className="w-full rounded-xl border border-neutral-300 py-3 text-sm font-medium disabled:opacity-50"
+          >
+            사진 교체
+          </button>
+          <ConfirmDelete
+            label="사진 삭제"
+            question="내 사진을 지울까요? 이 사진으로 만든 결과와 저장한 조합도 함께 지워지고, 되돌릴 수 없습니다."
+            busy={working}
+            busyLabel="처리 중..."
+            onConfirm={handleDelete}
+          />
         </div>
       ) : (
         <div className="space-y-4">

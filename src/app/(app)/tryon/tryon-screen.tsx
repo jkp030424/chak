@@ -62,6 +62,8 @@ export function TryOnScreen({
   const [uploading, setUploading] = useState<GarmentCategory | null>(null);
 
   const previews = useRef<string[]>([]);
+  // [취소]를 id가 돌아오기 전에 누를 수 있다. 그때는 id를 받자마자 취소한다.
+  const cancelRequested = useRef(false);
 
   useEffect(
     () => () => {
@@ -120,6 +122,20 @@ export function TryOnScreen({
     };
   }, [jobId]);
 
+  /** 생성 중 취소. 폴링을 멈추고 고른 옷은 그대로 둔 채 선택 화면으로 돌아간다. */
+  function cancelRun() {
+    cancelRequested.current = true;
+    const id = jobId;
+    setJobId(null);
+    setStep(null);
+    setError(null);
+    setPhase("select");
+    // 서버 행을 failed/사용자 취소로 바꾼다. after()가 이걸 보고 결과를 남기지 않는다.
+    if (id) {
+      void fetch(`/api/tryon/${id}/cancel`, { method: "POST" }).catch(() => null);
+    }
+  }
+
   function setPick(category: GarmentCategory, next: Pick | null) {
     setError(null);
     setPicked((current) => {
@@ -172,6 +188,7 @@ export function TryOnScreen({
   }
 
   async function start() {
+    cancelRequested.current = false;
     setError(null);
     setResultUrl(null);
     setResultId(null);
@@ -194,6 +211,7 @@ export function TryOnScreen({
     }).catch(() => null);
 
     if (!response?.ok) {
+      if (cancelRequested.current) return;
       const message = await response?.json().catch(() => null);
       setError(message?.error ?? "생성을 시작하지 못했습니다.");
       setPhase("failed");
@@ -201,6 +219,13 @@ export function TryOnScreen({
     }
 
     const { id } = await response.json();
+
+    // id가 오기 전에 취소를 눌렀으면 지금 취소한다.
+    if (cancelRequested.current) {
+      void fetch(`/api/tryon/${id}/cancel`, { method: "POST" }).catch(() => null);
+      return;
+    }
+
     setJobId(id);
   }
 
@@ -255,6 +280,16 @@ export function TryOnScreen({
             보통 1분 안에 끝납니다. 화면을 그대로 두세요.
           </p>
         </div>
+        <button
+          type="button"
+          onClick={cancelRun}
+          className="w-full rounded-xl border border-neutral-300 py-3 text-sm font-medium text-neutral-700"
+        >
+          취소
+        </button>
+        <p className="text-center text-xs text-neutral-500">
+          취소해도 고른 옷은 그대로 남습니다.
+        </p>
       </section>
     );
   }
@@ -262,7 +297,18 @@ export function TryOnScreen({
   if (phase === "done" && resultUrl) {
     return (
       <section className="space-y-4">
-        <h1 className="text-xl font-bold">결과 확인</h1>
+        <div className="flex items-center gap-1">
+          {/* 결과는 탭이 아니라 입어보기 안의 단계라, 나갈 길을 여기에 둔다 */}
+          <button
+            type="button"
+            aria-label="뒤로"
+            onClick={() => setPhase("select")}
+            className="-ml-2 flex size-9 items-center justify-center rounded-lg text-xl leading-none text-neutral-700"
+          >
+            ←
+          </button>
+          <h1 className="text-xl font-bold">결과 확인</h1>
+        </div>
 
         <div className="overflow-hidden rounded-xl bg-neutral-100">
           <Image

@@ -27,6 +27,27 @@ async function patchRow(
   await supabase.from("tryons").update(patch).eq("id", tryonId);
 }
 
+/**
+ * 화면에서 [취소]를 누르면 tryons 행이 failed로 바뀐다. after()로 도는 이 작업은
+ * 멈출 수 없으니, 단계마다 행을 다시 읽어 취소됐으면 결과를 남기지 않는다.
+ * (취소된 뒤에도 결과 파일을 올리면 아무도 못 보는 고아 파일이 된다.)
+ */
+async function isCancelled(
+  supabase: SupabaseClient,
+  tryonId: string,
+): Promise<boolean> {
+  const { data } = await supabase
+    .from("tryons")
+    .select("status")
+    .eq("id", tryonId)
+    .maybeSingle();
+  // 행이 사라졌어도(사진 삭제 등) 더 진행할 이유가 없다.
+  return !data || data.status !== "pending";
+}
+
+/** 취소를 알리는 표시. 바깥 catch에서 보통 실패와 갈라 쓴다. */
+const CANCELLED = "__cancelled__";
+
 async function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
@@ -122,6 +143,10 @@ export async function runTryOnJob(options: {
 
           if (outcome.status === "failed") throw new Error(outcome.error);
 
+          // 생성 한 번이 10~30초라, 그 사이에 취소됐을 수 있다.
+          // 올리기 전에 확인해서 아예 만들지 않는다.
+          if (await isCancelled(supabase, tryonId)) throw new Error(CANCELLED);
+
           const path = await storeResult(supabase, userId, outcome.imageUrl);
           uploaded.push(path);
 
@@ -140,6 +165,12 @@ export async function runTryOnJob(options: {
       JOB_TIMEOUT_MS,
     );
 
+    // 마지막 한 번 더 확인한다. 결과를 올린 직후에 취소했을 수 있다.
+    if (await isCancelled(supabase, tryonId)) {
+      await removeObjects(supabase, BUCKETS.results, uploaded);
+      return;
+    }
+
     await patchRow(supabase, tryonId, {
       status: "done",
       step: null,
@@ -155,6 +186,12 @@ export async function runTryOnJob(options: {
       uploaded.filter((path) => path !== resultPath),
     );
   } catch (error) {
+    // 취소됐으면 행은 이미 사용자 취소로 적혀 있다. 덮어쓰지 않고 파일만 치운다.
+    if (await isCancelled(supabase, tryonId)) {
+      await removeObjects(supabase, BUCKETS.results, uploaded);
+      return;
+    }
+
     await patchRow(supabase, tryonId, {
       status: "failed",
       step: null,
