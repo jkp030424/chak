@@ -101,7 +101,7 @@ export interface TryOnProvider {
 - `franciszzj/Leffa`의 `/leffa_predict_vt` 파라미터는 실제로 호출해 확인했다: `src_image_path`(사람), `ref_image_path`(옷), `ref_acceleration`(false), `step`(30), `scale`(2.5), `seed`(42), `vt_model_type`(상의 `viton_hd` / 하의 `dress_code`), `vt_garment_type`(`upper_body` / `lower_body`), `vt_repaint`(false). 반환은 `[결과 이미지, 마스크, DensePose]`.
   - 스키마에는 불리언 인자가 `Literal['True','False']`로 나오지만 **실제로는 불리언**을 넣어야 한다. 문자열을 주면 거절된다.
   - 실측: 상의 13.9초, 하의 10.9초. N2 기준(60초) 안이다.
-- 상의와 하의를 모두 골랐으면 **상의 → 하의 순서**로 두 번 실행한다. 두 번째 입력의 사람 이미지는 첫 결과다. 진행 표시에 "상의 입히는 중 (1/2)"처럼 단계를 보여준다.
+- 상의와 하의를 모두 골랐으면 **하의 → 상의 순서**로 두 번 실행한다(실제로 옷 입는 순서와 같다). 하의 마스크가 허리까지 덮어서, 상의를 먼저 입히면 밑단을 바지가 덮어 버린다. 두 번째 입력의 사람 이미지는 첫 결과다. 진행 표시에 "하의 입히는 중 (1/2)"처럼 단계를 보여준다. 화면 배치 순서(상의 위·하의 아래)와는 별개다.
 - `supports()`가 false를 돌려주는 제공자(IDM-VTON)로 바꿔 끼운 경우에는 화면에서 하의 선택을 막고 이유를 보여준다.
 
 ### 왜 start/check가 아니라 run인가

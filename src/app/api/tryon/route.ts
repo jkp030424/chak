@@ -1,6 +1,6 @@
 import { after, NextResponse, type NextRequest } from "next/server";
 
-import { CATEGORIES, CATEGORY_LABELS, type GarmentCategory } from "@/lib/garments";
+import { CATEGORY_LABELS, type GarmentCategory } from "@/lib/garments";
 import { runTryOnJob, type TryOnStep } from "@/lib/tryon/run";
 import { BUCKETS } from "@/lib/storage";
 import { createClient } from "@/lib/supabase/server";
@@ -25,6 +25,18 @@ function asOwnedPath(value: unknown, userId: string): string | null {
     ? value
     : null;
 }
+
+/**
+ * 입히는 순서: 하의 → 상의.
+ *
+ * 실제로 옷을 입는 순서와 같다. 하의 마스크는 허리까지 덮기 때문에,
+ * 상의를 먼저 입히면 그 밑단을 바지가 덮어 버려 억지로 넣어 입은 것처럼
+ * 나온다. 상의를 마지막에 입히면 밑단이 바지 위로 자연스럽게 떨어진다.
+ * (docs/quality/README.md)
+ *
+ * 화면에 보이는 순서(CATEGORIES, 상의 위 · 하의 아래)와는 별개다.
+ */
+const RUN_ORDER: GarmentCategory[] = ["bottom", "top"];
 
 export async function POST(request: NextRequest) {
   const supabase = await createClient();
@@ -64,9 +76,8 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // CATEGORIES가 ["top", "bottom"]이라 상의 → 하의 순서가 된다.
   const steps: TryOnStep[] = [];
-  for (const category of CATEGORIES) {
+  for (const category of RUN_ORDER) {
     const pick = picks[category];
 
     if (pick.garmentId) {
