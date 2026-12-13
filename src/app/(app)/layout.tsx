@@ -13,7 +13,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col bg-white">
-      <header className="flex items-center justify-between border-b border-neutral-200 px-4 py-3">
+      <header className="flex items-center justify-between border-b border-neutral-200 px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))]">
         <span className="text-lg font-bold">착</span>
         <form action={signOut} className="flex items-center gap-3">
           <span className="max-w-[12rem] truncate text-xs text-neutral-500">

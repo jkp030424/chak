@@ -3,7 +3,9 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { supabaseConfig } from "@/lib/supabase/config";
 
-const PUBLIC_PATHS = ["/login", "/auth/callback"];
+// manifest는 로그인 전에도 읽혀야 한다. 홈 화면에 추가할 때 브라우저가
+// 로그인 쿠키 없이 가져가기 때문이다. (아이콘은 matcher에서 이미 빠져 있다.)
+const PUBLIC_PATHS = ["/login", "/auth/callback", "/manifest.webmanifest"];
 
 export async function proxy(request: NextRequest) {
   const { url, anonKey } = supabaseConfig();

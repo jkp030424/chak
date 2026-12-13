@@ -14,7 +14,7 @@ export function BottomNav() {
   const pathname = usePathname();
 
   return (
-    <nav className="sticky bottom-0 border-t border-neutral-200 bg-white">
+    <nav className="sticky bottom-0 border-t border-neutral-200 bg-white pb-[env(safe-area-inset-bottom)]">
       <ul className="flex">
         {TABS.map((tab) => {
           const isActive = pathname.startsWith(tab.href);
