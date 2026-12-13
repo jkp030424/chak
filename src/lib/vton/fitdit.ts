@@ -31,6 +31,22 @@ interface MaskEditorValue {
   composite: FileRef;
 }
 
+/**
+ * 이미지를 우리가 받아서 Space에 직접 올린다.
+ *
+ * signed URL을 그대로 넘기면 Space가 그 주소를 다시 받아와야 하는데,
+ * 상의 다음 하의를 입히는 두 번째 호출에서 `/process`가 그 방식으로는
+ * 실패했다(`/generate_mask`는 됐다). 바이트를 올리면 안정적으로 되고,
+ * 비공개 저장소 주소를 외부에 넘기지 않아도 된다.
+ */
+async function fetchImage(url: string): Promise<Blob> {
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`이미지를 가져오지 못했습니다 (${response.status})`);
+  }
+  return new Blob([await response.arrayBuffer()]);
+}
+
 function urlOf(value: unknown): string | null {
   if (typeof value === "string" && value.startsWith("http")) return value;
   if (value && typeof value === "object") {
@@ -76,9 +92,14 @@ export const fitditProvider: TryOnProvider = {
         token: token as `hf_${string}`,
       });
 
+      const [person, garment] = await Promise.all([
+        fetchImage(input.personImageUrl),
+        fetchImage(input.garmentImageUrl),
+      ]);
+
       // 1단계: 바꿀 영역(마스크)과 포즈를 만든다.
       const maskResult = await app.predict(MASK_ENDPOINT, {
-        vton_img: handle_file(input.personImageUrl),
+        vton_img: handle_file(person),
         category: CATEGORY[input.category],
         offset_top: 0,
         offset_bottom: 0,
@@ -103,8 +124,8 @@ export const fitditProvider: TryOnProvider = {
       // 2단계: 그 마스크로 옷을 입힌다.
       // Space는 layers[0]의 알파 채널을 마스크로 읽으므로 받은 값을 그대로 돌려준다.
       const result = await app.predict(RUN_ENDPOINT, {
-        vton_img: handle_file(input.personImageUrl),
-        garm_img: handle_file(input.garmentImageUrl),
+        vton_img: handle_file(person),
+        garm_img: handle_file(garment),
         pre_mask: {
           background: handle_file(backgroundUrl),
           layers: [handle_file(layerUrl)],
