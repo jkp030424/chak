@@ -46,3 +46,9 @@ next-env.d.ts
 
 # 로컬 수용 기준 확인용 이미지 (커밋하지 않는다)
 /public/__test/
+
+# 생성 품질 비교 이미지는 올리지 않는다 (개인 사진·상품 이미지 포함)
+docs/quality/*.jpg
+docs/quality/*.png
+docs/quality/**/*.jpg
+docs/quality/**/*.png
