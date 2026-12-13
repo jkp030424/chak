@@ -46,7 +46,9 @@ export const fitditProvider: TryOnProvider = {
   name: "hf-space",
 
   modelId() {
-    return process.env.HF_VTON_SPACE ?? DEFAULT_SPACE;
+    // HF_VTON_SPACE는 일부러 보지 않는다. 그 변수는 Leffa 계열 Space를 바꿔 끼우려고
+    // 둔 것이라, 남아 있으면 엔드포인트가 다른 Space를 부르게 된다.
+    return DEFAULT_SPACE;
   },
 
   configured() {
