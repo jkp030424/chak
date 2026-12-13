@@ -47,6 +47,15 @@
 | F4 | 쇼핑몰 옷 바로 입어보기 | `src/app/(app)/tryon/tryon-screen.tsx` (`kind: "temp"`, `temp` 버킷에만 업로드), `src/app/(app)/tryon/actions.ts` (`discardTempUploads`), `src/app/api/tryon/route.ts` (`temp_top_path`, `temp_bottom_path`) |
 | F5 | 선호 조합 저장 | `src/app/(app)/outfits/page.tsx` (첫 화면), `src/app/page.tsx` (`/` → `/outfits`), `src/app/(app)/outfits/stars.tsx` (별점 1~5), `src/app/(app)/outfits/actions.ts` (`saveOutfit`), `src/lib/outfits.ts` (`loadOutfits`, 별점 높은 순 정렬) |
 | F6 | 삭제 | `src/app/(app)/photos/actions.ts` (`deleteBodyPhoto`), `src/app/(app)/closet/actions.ts` (`deleteGarment`), `src/app/(app)/outfits/actions.ts` (`deleteOutfit`), `src/lib/storage.ts` (`removeObjects`), `src/app/(app)/confirm-delete.tsx` (확인 UI), `supabase/migrations/0001_init.sql` (`tryons.body_photo_id` cascade) |
+| N1 | 모바일 세로 화면 | `src/app/layout.tsx` (`viewport`, `viewportFit: "cover"`), `src/app/(app)/layout.tsx` (`max-w-md`·`min-h-dvh` 한 칸 레이아웃), `src/app/(app)/bottom-nav.tsx` (하단 고정 탭), `src/app/manifest.ts` (`portrait`) |
+| N2 | 생성 대기 | `src/lib/tryon/run.ts` (`JOB_TIMEOUT_MS = 120_000`, `duration_ms` 기록), `src/app/(app)/tryon/tryon-screen.tsx` (`POLL_INTERVAL_MS = 2500`, 단계 표시, 걸린 시간 표시), `src/app/api/tryon/[id]/route.ts` (상태·`durationMs` 응답), `src/app/api/tryon/[id]/cancel/route.ts` |
+| N3 | 개인정보 보호 | `supabase/migrations/0001_init.sql` (테이블 RLS `auth.uid() = user_id`, 비공개 버킷 4개, `{user_id}/...` 폴더 정책), `src/lib/supabase/server.ts`·`client.ts` (세션으로만 접근, service role 미사용), `src/proxy.ts` (세션 갱신·비로그인 차단), `src/lib/storage.ts` (`signedUrl`), `src/app/(app)/ai-notice.tsx` (외부 전송 안내) |
+
+입어보기 파이프라인은 세 파일에 나뉘어 있다. `src/app/api/tryon/route.ts`가 `tryons` 행을
+`pending`으로 만들고 즉시 응답한 뒤 `after()`로 생성을 백그라운드에 넘기고(`RUN_ORDER`로
+**하의 → 상의** 순서), `src/lib/tryon/run.ts`가 제공자를 단계별로 호출해 결과를 `results`
+버킷에 올리며 `duration_ms`를 적는다. 화면(`src/app/(app)/tryon/tryon-screen.tsx`)은
+`GET /api/tryon/[id]`를 **2.5초**마다 폴링해 단계와 걸린 시간을 보여준다.
 
 기능에 걸쳐 쓰는 것:
 
