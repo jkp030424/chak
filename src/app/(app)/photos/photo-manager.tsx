@@ -156,13 +156,24 @@ export function PhotoManager({
           </ul>
 
           {localPreview ? (
-            <div className="relative aspect-[3/4] w-full overflow-hidden rounded-xl bg-neutral-100">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={localPreview}
-                alt="올릴 사진 미리보기"
-                className="h-full w-full object-contain"
-              />
+            <div className="space-y-2">
+              <div className="relative aspect-[3/4] w-full overflow-hidden rounded-xl bg-neutral-100">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={localPreview}
+                  alt="올릴 사진 미리보기"
+                  className="h-full w-full object-contain"
+                />
+              </div>
+              {/* 잘못 고른 사진을 바꿀 수 있어야 한다 */}
+              <button
+                type="button"
+                onClick={() => inputRef.current?.click()}
+                disabled={working}
+                className="w-full rounded-xl border border-neutral-300 py-3 text-sm font-medium disabled:opacity-50"
+              >
+                다른 사진 고르기
+              </button>
             </div>
           ) : (
             <button
@@ -195,14 +206,15 @@ export function PhotoManager({
             {working ? "저장 중..." : "저장"}
           </button>
 
-          {hasPhoto ? (
+          {localPreview ? (
             <button
               type="button"
               onClick={() => {
                 pickFile(null);
                 if (inputRef.current) inputRef.current.value = "";
               }}
-              className="w-full py-1 text-sm text-neutral-500 underline"
+              disabled={working}
+              className="w-full py-1 text-sm text-neutral-500 underline disabled:opacity-50"
             >
               취소
             </button>

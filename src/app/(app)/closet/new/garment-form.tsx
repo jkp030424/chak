@@ -264,14 +264,27 @@ export function GarmentForm({
           </button>
         </div>
       ) : (
-        <button
-          type="button"
-          onClick={handlePrepare}
-          disabled={!file || busy}
-          className="w-full rounded-xl bg-neutral-900 py-3 text-base font-medium text-white disabled:opacity-40"
-        >
-          {phase === "preparing" ? "준비 중..." : "다음"}
-        </button>
+        <div className="space-y-2">
+          <button
+            type="button"
+            onClick={handlePrepare}
+            disabled={!file || busy}
+            className="w-full rounded-xl bg-neutral-900 py-3 text-base font-medium text-white disabled:opacity-40"
+          >
+            {phase === "preparing" ? "준비 중..." : "다음"}
+          </button>
+          {/* 미리보기가 드롭존을 가리므로, 잘못 고른 사진을 바꿀 길을 남겨 둔다 */}
+          {localPreview ? (
+            <button
+              type="button"
+              onClick={() => inputRef.current?.click()}
+              disabled={busy}
+              className="w-full py-1 text-sm text-neutral-500 underline disabled:opacity-50"
+            >
+              다른 사진 고르기
+            </button>
+          ) : null}
+        </div>
       )}
 
       {phase === "saving" ? (
