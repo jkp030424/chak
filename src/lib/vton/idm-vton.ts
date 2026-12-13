@@ -16,6 +16,19 @@ const DESCRIPTION: Record<GarmentCategory, string> = {
   bottom: "a bottom garment",
 };
 
+/**
+ * 이미지를 우리가 받아서 Space에 직접 올린다. signed URL을 그대로 넘기면
+ * Space가 그 주소를 다시 받아와야 하는데, 그 방식으로 실패한 적이 있다
+ * (docs/quality/README.md 7번).
+ */
+async function fetchImage(url: string): Promise<Blob> {
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`이미지를 가져오지 못했습니다 (${response.status})`);
+  }
+  return new Blob([await response.arrayBuffer()]);
+}
+
 function fileUrl(value: unknown): string | null {
   if (typeof value === "string" && value.startsWith("http")) return value;
   if (value && typeof value === "object") {
@@ -29,7 +42,9 @@ export const idmVtonProvider: TryOnProvider = {
   name: "hf-space",
 
   modelId() {
-    return process.env.HF_VTON_SPACE ?? DEFAULT_SPACE;
+    // HF_VTON_SPACE는 보지 않는다. Space마다 엔드포인트가 달라서,
+    // 남아 있는 값이 엉뚱한 Space를 부르게 된다.
+    return DEFAULT_SPACE;
   },
 
   configured() {
@@ -65,13 +80,18 @@ export const idmVtonProvider: TryOnProvider = {
         token: token as `hf_${string}`,
       });
 
+      const [person, garment] = await Promise.all([
+        fetchImage(input.personImageUrl),
+        fetchImage(input.garmentImageUrl),
+      ]);
+
       const result = await app.predict(ENDPOINT, {
         dict: {
-          background: handle_file(input.personImageUrl),
+          background: handle_file(person),
           layers: [],
-          composite: null,
+          composite: handle_file(person),
         },
-        garm_img: handle_file(input.garmentImageUrl),
+        garm_img: handle_file(garment),
         garment_des: DESCRIPTION[input.category],
         is_checked: true, // 자동 마스킹
         is_checked_crop: false,

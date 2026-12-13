@@ -1,26 +1,30 @@
 import { fitditProvider } from "./fitdit";
 import { idmVtonProvider } from "./idm-vton";
 import { leffaProvider } from "./leffa";
+import { splitProvider } from "./split";
 import type { TryOnProvider } from "./types";
 
 export type * from "./types";
 
 /**
- * 기본은 FitDiT (CC BY-NC-SA 4.0, 비상업). 상의·하의 모두 지원한다.
+ * 기본은 상의 IDM-VTON + 하의 FitDiT다. 둘 다 CC BY-NC-SA 4.0 (비상업).
  *
- * Leffa(MIT)를 먼저 썼지만, 검은 상의와 남색 바지처럼 어두운 옷이 이어지면
- * 마스크를 전신으로 잡아 바지와 신발까지 바꿔 버렸다. FitDiT는 바꿀 영역을
- * 따로 만들어 상체에만 적용한다. 비교는 docs/quality/README.md 참고.
+ * 한 Space로 다 하려다 둘 다 문제가 있어서 나눴다. IDM-VTON은 마스크를
+ * 몸 모양으로 잡아 상의가 자연스럽지만 상의 전용이고, FitDiT는 마스크가
+ * 사각형이라 상의 밑단이 잘리지만 하의는 잘 잡는다. 근거는
+ * docs/quality/README.md.
  *
- * VTON_SPACE로 바꿔 끼울 수 있다: `leffa`, `idm-vton`.
+ * VTON_SPACE로 하나만 쓰게 바꿀 수 있다: `fitdit`, `idm-vton`, `leffa`.
  */
 export function tryOnProvider(): TryOnProvider {
   switch (process.env.VTON_SPACE) {
+    case "fitdit":
+      return fitditProvider;
     case "idm-vton":
       return idmVtonProvider;
     case "leffa":
       return leffaProvider;
     default:
-      return fitditProvider;
+      return splitProvider;
   }
 }

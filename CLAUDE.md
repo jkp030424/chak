@@ -54,7 +54,7 @@
 - Supabase: Auth, Postgres, Storage
 - 배포: Vercel. 저장소 GitHub `jkp030424/chak`
 - 로그인: **이메일+비밀번호**(채점자용 데모 계정 포함). 매직링크 코드는 남겨도 되지만 화면에서는 비밀번호 로그인을 기본으로 한다.
-- VTON: **Hugging Face Space `BoyuanJiang/FitDiT`** (ZeroGPU, **CC BY-NC-SA 4.0 · 비상업**)를 `@gradio/client`로 호출한다. 바꿀 영역(마스크)을 먼저 만들고 그 마스크로 입힌다. Leffa(MIT)를 먼저 썼지만 어두운 상의·하의가 이어지면 마스크를 전신으로 잡았다 (docs/quality/README.md). `VTON_SPACE=leffa`로 되돌릴 수 있다.
+- VTON: **상의는 `yisol/IDM-VTON`, 하의는 `BoyuanJiang/FitDiT`** (둘 다 ZeroGPU, **CC BY-NC-SA 4.0 · 비상업**)를 `@gradio/client`로 호출한다. 한 Space로 다 하려다 둘 다 문제가 있어 나눴다: IDM-VTON은 마스크를 몸 모양으로 잡아 상의 밑단이 자연스럽지만 상의 전용이고, FitDiT는 마스크가 사각형이라 상의가 잘리지만 하의는 잘 잡는다. Leffa(MIT)는 어두운 상의·하의가 이어지면 전신을 다시 그렸다. 근거는 docs/quality/README.md. `VTON_SPACE`로 하나만 쓰게 바꿀 수 있다 (`fitdit` / `idm-vton` / `leffa`).
   - `/leffa_predict_vt`가 `vt_garment_type`으로 `upper_body` / `lower_body` / `dresses`를 받는다. **상의와 하의 모두 된다.**
   - 대체 경로 둘: `VTON_SPACE=idm-vton` (yisol/IDM-VTON, 상의만, CC BY-NC-SA 4.0), Replicate(유료, 토큰이 있을 때만).
 - 배경 제거: **Hugging Face Space `ZhengPeng7/BiRefNet_demo`** (MIT)의 `/URL` 엔드포인트를 서버에서 호출한다. 약 3초. 실패하면 원본으로 저장한다. `@imgly/background-removal`은 AGPL 라이선스라 쓰지 않는다.
