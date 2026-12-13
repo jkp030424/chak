@@ -1,9 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-import { CATEGORIES, CATEGORY_LABELS, type GarmentCategory } from "@/lib/garments";
+import {
+  CATEGORIES,
+  CATEGORY_LABELS,
+  isCategory,
+  type GarmentCategory,
+} from "@/lib/garments";
 import {
   ACCEPT_ATTRIBUTE,
   extensionFor,
@@ -14,6 +19,21 @@ import { createClient } from "@/lib/supabase/client";
 import { createGarment, discardGarmentUploads } from "../actions";
 
 type Phase = "pick" | "preparing" | "choose" | "saving";
+
+// 사진을 고르는 동안 화면이 다시 열리는 일이 있다. 특히 아이폰에서 홈 화면 앱으로
+// 열어 두고 사진 선택기를 띄우면, 돌아왔을 때 페이지가 새로 뜨면서 고른 종류가
+// 기본값(상의)으로 돌아간다. 그대로 저장하면 하의가 상의로 들어간다.
+// 고른 종류만 세션에 남겨 두고, 저장에 성공하면 지운다.
+const CATEGORY_KEY = "chak:new-garment-category";
+
+function rememberCategory(value: GarmentCategory | null) {
+  try {
+    if (value) sessionStorage.setItem(CATEGORY_KEY, value);
+    else sessionStorage.removeItem(CATEGORY_KEY);
+  } catch {
+    // 저장소를 못 쓰는 환경이면 그냥 넘어간다. 화면 동작에는 지장이 없다.
+  }
+}
 
 export function GarmentForm({
   userId,
@@ -35,6 +55,24 @@ export function GarmentForm({
   const [phase, setPhase] = useState<Phase>("pick");
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+
+  // 서버는 sessionStorage를 읽을 수 없다. 처음 그릴 때 값을 끌어오면 서버가 그린
+  // 화면과 어긋나므로(하이드레이션 불일치), 화면이 붙은 뒤에 한 번만 되살린다.
+  useEffect(() => {
+    let saved: string | null = null;
+    try {
+      saved = sessionStorage.getItem(CATEGORY_KEY);
+    } catch {
+      saved = null;
+    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 위 이유로 효과 안에서 복원한다
+    if (isCategory(saved)) setCategory(saved);
+  }, []);
+
+  function chooseCategory(next: GarmentCategory) {
+    setCategory(next);
+    rememberCategory(next);
+  }
 
   function pickFile(selected: File | null) {
     setError(null);
@@ -139,6 +177,8 @@ export function GarmentForm({
       return;
     }
 
+    // 저장까지 끝났으면 다음 등록은 기본값에서 시작한다.
+    rememberCategory(null);
     router.push(`/closet?category=${category}`);
   }
 
@@ -155,7 +195,7 @@ export function GarmentForm({
             <button
               key={value}
               type="button"
-              onClick={() => setCategory(value)}
+              onClick={() => chooseCategory(value)}
               disabled={busy}
               className={`flex-1 rounded-xl py-3 text-sm disabled:opacity-50 ${
                 category === value
