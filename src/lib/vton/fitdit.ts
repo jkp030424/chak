@@ -16,6 +16,18 @@ const CATEGORY: Record<GarmentCategory, "Upper-body" | "Lower-body"> = {
   bottom: "Lower-body",
 };
 
+/**
+ * 상의 마스크를 아래로 얼마나 더 열어 둘지 (픽셀).
+ *
+ * FitDiT가 기본으로 잡는 상자는 허리 위에서 끊긴다. 그 안에만 그리니
+ * 긴 티셔츠도 배꼽티처럼 잘려 나왔다. 80px 내리면 밑단이 엉덩이까지
+ * 내려온다. 대신 마스크에 들어간 허리 부분은 다시 그려진다.
+ *
+ * 사람 사진을 768x1024로 맞춰 올리므로(src/lib/fit-photo.ts) 이 값은
+ * 사진마다 달라지지 않는다.
+ */
+const TOP_OFFSET_BOTTOM = 80;
+
 const STEPS = 20;
 const SCALE = 2;
 const SEED = 42;
@@ -102,7 +114,7 @@ export const fitditProvider: TryOnProvider = {
         vton_img: handle_file(person),
         category: CATEGORY[input.category],
         offset_top: 0,
-        offset_bottom: 0,
+        offset_bottom: input.category === "top" ? TOP_OFFSET_BOTTOM : 0,
         offset_left: 0,
         offset_right: 0,
       });
