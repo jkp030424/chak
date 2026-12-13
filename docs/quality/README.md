@@ -60,6 +60,7 @@ Space 문제가 아니라 **입력 비율 문제**다.
 | **BoyuanJiang/FitDiT** ← 채택 | `02-fitdit/result.png` — 상의만 바뀌고 바지·신발·손 그대로 | `02-fitdit/masked.png` — **상체만** | 11.6초 (마스크 4.2 + 생성 7.3) | **CC BY-NC-SA 4.0 (비상업)** | 상의·하의 |
 | zhengchong/CatVTON | 못 돌림 | - | - | CC BY-NC-SA 4.0 (비상업) | - |
 
+`02-fitdit/`는 상의, `03-bottom/`은 하의(Lower-body) 마스크와 결과다.
 `00-control/`은 표준 VITON-HD 샘플로 돌린 Leffa 결과다. Space가 정상이라는 것을
 보이려고 남겨 둔다.
 
@@ -87,3 +88,39 @@ node scripts/diag-leffa.mjs <사람 URL> <옷 URL> <저장 폴더> [upper_body] 
 ```
 
 GPU를 쓴다. HF_TOKEN이 필요하다.
+
+## 6. 하의 마스크도 하체만 잡는다
+
+같은 사진에 `category="Lower-body"`로 마스크를 만들어 봤다
+(`03-bottom/masked.png`). **허리 아래부터 발목까지만** 잡히고, 위에 입힌
+줄무늬 상의는 그대로 남는다. 상의를 먼저 입히고 그 결과에 하의를 입히는
+순서가 깨지지 않는다는 뜻이다. 결과는 `03-bottom/result.png`.
+
+## 7. 배포본에서 확인 (2026-12-13)
+
+임시 계정으로 배포본에서 끝까지 돌렸다. 결과 이미지는 `06-deployed/`.
+
+| 고른 것 | 결과 | `duration_ms` | `model` |
+| --- | --- | --- | --- |
+| 상의만 | `06-deployed/top-only.png` | **15,787ms** | `BoyuanJiang/FitDiT` |
+| 상의 + 하의 | `06-deployed/top-bottom.png` | **23,187ms** | `BoyuanJiang/FitDiT` |
+
+둘 다 N2 기준(60초) 안이다. 진행 표시는 "상의 입히는 중 (1/2)" →
+"하의 입히는 중 (2/2)"로 단계가 바뀌는 것까지 보인다.
+
+### 처음엔 상의+하의가 실패했다
+
+첫 시도에서 상의만은 15.8초에 됐는데 **상의+하의는 하의 단계에서 실패**했다
+(`duration_ms` 21,975, "생성에 실패했습니다"). 같은 입력으로 좁혀 보니:
+
+| 어떻게 넘겼나 | `/generate_mask` | `/process` |
+| --- | --- | --- |
+| 파일로 직접 올림 | 성공 3.8초 | **성공** (RGBA PNG도, RGB로 눕힌 것도) |
+| signed URL로 넘김 | 성공 9.8초 | **실패** |
+| 바이트를 받아서 올림 | 성공 4.0초 | **성공 5.4초** |
+
+배경 제거된 RGBA PNG가 원인일 거라 봤는데 아니었다. **signed URL을 그대로
+넘기면 Space가 그 주소를 다시 받아와야 하는데, 두 번째 호출의 `/process`가
+그 방식으로 실패했다.** 그래서 사진을 우리가 받아서 Space에 직접 올리도록
+고쳤다(`src/lib/vton/fitdit.ts`). 비공개 저장소 주소를 외부에 넘기지 않게
+되는 것도 이점이다.
